@@ -1,0 +1,8 @@
+.fila:hover {
+    background: #dbeafe;
+    cursor: pointer;
+}
+
+.fila-seleccionada {
+    background: #93c5fd !important;
+}

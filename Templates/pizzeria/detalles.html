@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detalle del Pedido #{{ pedido.id }}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 p-8">
+    <div class="max-w-4xl mx-auto bg-white p-6 rounded shadow">
+        
+        <div class="mb-6">
+            <div class="flex justify-between items-start">
+                <div>
+                    <h1 class="text-2xl font-bold">Pedido #{{ pedido.id }}</h1>
+                    <p class="text-gray-600">Fecha: {{ pedido.fecha.strftime('%d/%m/%Y') }} - {{ pedido.fecha.strftime('%H:%M') }}</p>
+                </div>
+                <div class="text-right">
+                    <span class="font-bold text-lg">Total: ${{ "%.2f"|format(total) }}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="mb-8 bg-gray-50 p-4 rounded border">
+            <h2 class="text-lg font-semibold mb-3">Datos del Cliente</h2>
+            <div class="grid grid-cols-3 gap-4">
+                <div>
+                    <p class="text-sm text-gray-500">Nombre</p>
+                    <p class="font-medium">{{ cliente.nombreCompleto }}</p>
+                </div>
+                <div>
+                    <p class="text-sm text-gray-500">Direccion</p>
+                    <p class="font-medium">{{ cliente.direccion }}</p>
+                </div>
+                <div>
+                    <p class="text-sm text-gray-500">Telefono</p>
+                    <p class="font-medium">{{ cliente.telefono }}</p>
+                </div>
+            </div>
+        </div>
+        
+        <table class="w-full border-collapse border border-gray-300 mb-4">
+            <thead>
+                <tr class="bg-gray-200">
+                    <th class="border border-gray-300 px-4 py-2 text-left">Tamano</th>
+                    <th class="border border-gray-300 px-4 py-2 text-left">Ingredientes</th>
+                    <th class="border border-gray-300 px-4 py-2 text-center">Cantidad</th>
+                    <th class="border border-gray-300 px-4 py-2 text-right">Precio Unit.</th>
+                    <th class="border border-gray-300 px-4 py-2 text-right">Subtotal</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for detalle in detalles %}
+                <tr>
+                    <td class="border border-gray-300 px-4 py-2">{{ detalle.pizza.tamanio }}</td>
+                    <td class="border border-gray-300 px-4 py-2">{{ detalle.pizza.ingredientes }}</td>
+                    <td class="border border-gray-300 px-4 py-2 text-center">{{ detalle.cantidad }}</td>
+                    <td class="border border-gray-300 px-4 py-2 text-right">${{ "%.2f"|format(detalle.pizza.precio) }}</td>
+                    <td class="border border-gray-300 px-4 py-2 text-right">${{ "%.2f"|format(detalle.subtotal) }}</td>
+                </tr>
+                {% endfor %}
+                <tr class="bg-gray-100 font-bold">
+                    <td colspan="4" class="border border-gray-300 px-4 py-2 text-right">TOTAL</td>
+                    <td class="border border-gray-300 px-4 py-2 text-right">${{ "%.2f"|format(total) }}</td>
+                </tr>
+            </tbody>
+        </table>
+        
+        <div class="text-center">
+            <a href="{{ url_for('pizzas.index') }}" class="inline-block bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded">
+                Volver al inicio
+            </a>
+        </div>
+        
+    </div>
+</body>
+</html>

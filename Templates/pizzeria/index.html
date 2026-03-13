@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Pizzeria</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="bg-blue-50 p-6">
+    <div class="max-w-6xl mx-auto">
+        
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="mb-4 p-3 rounded-lg text-white
+                        {% if category == 'success' %}bg-green-500
+                        {% elif category == 'danger' %}bg-red-500
+                        {% else %}bg-blue-500{% endif %}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <div class="bg-white rounded-lg shadow-md p-6 mb-6 border-t-4 border-blue-500">
+            <h2 class="text-xl font-bold mb-4 text-blue-800">Nueva Venta</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                <div>
+                    <label class="block text-sm font-medium text-blue-700 mb-1">Nombre</label>
+                    <input type="text" id="nombreCompleto" value="{{ cliente_temp.nombre or '' }}"
+                        placeholder="Nombre completo" class="w-full border border-blue-200 rounded-lg p-2 focus:ring-2 focus:ring-blue-200">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-blue-700 mb-1">Fecha</label>
+                    <input type="text" value="{{ hoy }}" class="w-full border border-blue-200 rounded-lg p-2 bg-blue-50" readonly>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-blue-700 mb-1">Direccion</label>
+                    <input type="text" id="direccion" value="{{ cliente_temp.direccion or '' }}"
+                        placeholder="Direccion" class="w-full border border-blue-200 rounded-lg p-2">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-blue-700 mb-1">Telefono</label>
+                    <input type="text" id="telefono" value="{{ cliente_temp.telefono or '' }}"
+                        placeholder="Telefono" class="w-full border border-blue-200 rounded-lg p-2">
+                </div>
+            </div>
+
+            <form method="POST" action="{{ url_for('pizzas.agregar') }}">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                    <div class="border border-blue-200 p-4 rounded-lg bg-blue-50">
+                        <h3 class="font-semibold mb-3 text-blue-800">Tamano</h3>
+                        <label class="block mb-2">
+                            <input type="radio" name="tamano" value="Chica" required> Chica - $40
+                        </label>
+                        <label class="block mb-2">
+                            <input type="radio" name="tamano" value="Mediana"> Mediana - $80
+                        </label>
+                        <label class="block">
+                            <input type="radio" name="tamano" value="Grande"> Grande - $120
+                        </label>
+                    </div>
+
+                    <div class="border border-blue-200 p-4 rounded-lg bg-blue-50">
+                        <h3 class="font-semibold mb-3 text-blue-800">Ingredientes</h3>
+                        <label class="block mb-2">
+                            <input type="checkbox" name="ingredientes" value="Jamon"> Jamon +$10
+                        </label>
+                        <label class="block mb-2">
+                            <input type="checkbox" name="ingredientes" value="Piña"> Piña +$10
+                        </label>
+                        <label class="block">
+                            <input type="checkbox" name="ingredientes" value="Champiñones"> Champiñones +$10
+                        </label>
+                    </div>
+
+                    <div class="border border-blue-200 p-4 rounded-lg bg-blue-50">
+                        <h3 class="font-semibold mb-3 text-blue-800">Cantidad</h3>
+                        <input type="number" name="cantidad" min="1" value="1"
+                            class="border border-blue-200 rounded-lg p-2 w-full mb-4">
+                        
+                        <input type="hidden" name="nombreCompleto" id="hidden_nombre">
+                        <input type="hidden" name="direccion" id="hidden_direccion">
+                        <input type="hidden" name="telefono" id="hidden_telefono">
+
+                        <button type="submit"
+                            class="bg-blue-600 text-white px-4 py-2 rounded-lg w-full hover:bg-blue-700">
+                            Agregar Pizza
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="bg-white rounded-lg shadow-md p-6 border-t-4 border-blue-500">
+                <h3 class="text-lg font-bold mb-4 text-blue-800">Carrito</h3>
+                
+                <table class="w-full">
+                    <thead class="bg-blue-50">
+                        <tr>
+                            <th class="p-2 text-left text-sm text-blue-800">Tamano</th>
+                            <th class="p-2 text-left text-sm text-blue-800">Ingredientes</th>
+                            <th class="p-2 text-center text-sm text-blue-800">Cant</th>
+                            <th class="p-2 text-right text-sm text-blue-800">P.Unit</th>
+                            <th class="p-2 text-right text-sm text-blue-800">Subtotal</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if carrito %}
+                            {% for pizza in carrito %}
+                                <tr class="fila border-t border-blue-100" data-index="{{ loop.index0 }}" onclick="seleccionarFila(this)">
+                                    <td class="p-2">{{ pizza.tamano }}</td>
+                                    <td class="p-2">{{ pizza.ingredientes }}</td>
+                                    <td class="p-2 text-center">{{ pizza.cantidad }}</td>
+                                    <td class="p-2 text-right">${{ pizza.precio_unitario }}</td>
+                                    <td class="p-2 text-right">${{ pizza.subtotal }}</td>
+                                </tr>
+                            {% endfor %}
+                            <tr class="bg-blue-50 font-bold border-t border-blue-200">
+                                <td colspan="4" class="p-2 text-right text-blue-800">TOTAL:</td>
+                                <td class="p-2 text-right text-blue-800">${{ carrito|sum(attribute='subtotal') }}</td>
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="5" class="p-4 text-center text-blue-400">
+                                    No hay pizzas en el carrito
+                                </td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+
+                <div class="mt-4 flex gap-3">
+                    <form id="form-quitar" method="POST" class="flex-1">
+                        <input type="hidden" id="indice-quitar">
+                        <button type="button" onclick="quitarSeleccionada()"
+                            class="w-full bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600">
+                            Quitar
+                        </button>
+                    </form>
+
+                    <form method="POST" action="{{ url_for('pizzas.terminar') }}" class="flex-1">
+                        <input type="hidden" name="nombreCompleto" id="terminar_nombre">
+                        <input type="hidden" name="direccion" id="terminar_direccion">
+                        <input type="hidden" name="telefono" id="terminar_telefono">
+                        <button type="submit"
+                            class="w-full bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">
+                            Terminar
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-lg shadow-md p-6 border-t-4 border-blue-500">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-lg font-bold text-blue-800">Ventas</h3>
+                    <div class="flex gap-1">
+                        <form method="GET" action="{{ url_for('pizzas.index') }}">
+                            <input type="date" name="dia" value="{{ filtro_dia or hoy }}"
+                                class="border border-blue-200 rounded-l px-2 py-1 text-sm">
+                            <button type="submit" class="bg-blue-100 hover:bg-blue-200 px-2 py-1 rounded-r text-sm text-blue-800">
+                                Dia
+                            </button>
+                        </form>
+                        <form method="GET" action="{{ url_for('pizzas.index') }}">
+                            <input type="month" name="mes" value="{{ filtro_mes or hoy.strftime('%Y-%m') }}"
+                                class="border border-blue-200 rounded-l px-2 py-1 text-sm">
+                            <button type="submit" class="bg-blue-100 hover:bg-blue-200 px-2 py-1 rounded-r text-sm text-blue-800">
+                                Mes
+                            </button>
+                        </form>
+                        <a href="{{ url_for('pizzas.index') }}" 
+                           class="bg-blue-100 hover:bg-blue-200 px-3 py-1 rounded text-sm text-blue-800">
+                            Hoy
+                        </a>
+                    </div>
+                </div>
+
+                <div class="text-sm text-blue-600 mb-3">
+                    {% if filtro_dia %}
+                        {{ filtro_dia }}
+                    {% elif filtro_mes %}
+                        {{ filtro_mes }}
+                    {% else %}
+                        {{ hoy.strftime('%d/%m/%Y') }}
+                    {% endif %}
+                </div>
+
+                {% if ventas_hoy %}
+                    <div class="divide-y divide-blue-100 max-h-64 overflow-y-auto border border-blue-200 rounded">
+                        {% for pedido, cliente in ventas_hoy %}
+                            <div class="p-2 flex justify-between items-center hover:bg-blue-50">
+                                <span class="font-medium text-blue-800">{{ cliente.nombreCompleto }}</span>
+                                <div class="flex items-center gap-3">
+                                    <span class="text-sm text-blue-600">${{ "%.2f"|format(pedido.total) }}</span>
+                                    <a href="{{ url_for('pizzas.detalle_pedido', pedido_id=pedido.id) }}"
+                                        class="text-xs bg-blue-100 hover:bg-blue-200 px-2 py-1 rounded text-blue-800">
+                                        Detalles
+                                    </a>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                    <div class="mt-3 pt-2 border-t border-blue-200 text-right font-bold text-blue-800">
+                        Total: ${{ "%.2f"|format(total_ventas_hoy) }}
+                    </div>
+                {% else %}
+                    <div class="p-4 text-center text-blue-400 border border-blue-200 rounded">
+                        Sin ventas
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>
