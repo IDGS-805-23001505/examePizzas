@@ -3,10 +3,14 @@ from flask import render_template, request, redirect, url_for, flash, session
 from models import db, Pizzas, Clientes, Pedidos, DetallePedido
 from datetime import date, datetime
 from sqlalchemy import func, extract
+from forms import ClienteForm, PizzaForm
 
 
-@pizzas.route('/', methods=['GET'])
+@pizzas.route('/', methods=['GET','POST'])
 def index():
+
+    cliente_form = ClienteForm(request.form)
+    pizza_form = PizzaForm(request.form)
 
     if 'carrito' not in session:
         session['carrito'] = []
@@ -22,46 +26,34 @@ def index():
         Clientes, Pedidos.cliente_id == Clientes.id
     )
 
-    try:
+    if filtro_dia:
+        fecha_filtro = datetime.strptime(filtro_dia, '%Y-%m-%d').date()
+        ventas_query = ventas_query.filter(Pedidos.fecha == fecha_filtro)
 
-        if filtro_dia:
-            fecha_filtro = datetime.strptime(filtro_dia, '%Y-%m-%d').date()
-            ventas_query = ventas_query.filter(Pedidos.fecha == fecha_filtro)
-
-        elif filtro_mes:
-            año, mes = map(int, filtro_mes.split('-'))
-            ventas_query = ventas_query.filter(
-                extract('year', Pedidos.fecha) == año,
-                extract('month', Pedidos.fecha) == mes
-            )
-
-        else:
-            ventas_query = ventas_query.filter(Pedidos.fecha == hoy)
-
-    except:
+    elif filtro_mes:
+        año, mes = map(int, filtro_mes.split('-'))
+        ventas_query = ventas_query.filter(
+            extract('year', Pedidos.fecha) == año,
+            extract('month', Pedidos.fecha) == mes
+        )
+    else:
         ventas_query = ventas_query.filter(Pedidos.fecha == hoy)
 
     ventas_hoy = ventas_query.all()
 
     total_query = db.session.query(func.sum(Pedidos.total))
 
-    try:
+    if filtro_dia:
+        fecha_filtro = datetime.strptime(filtro_dia, '%Y-%m-%d').date()
+        total_query = total_query.filter(Pedidos.fecha == fecha_filtro)
 
-        if filtro_dia:
-            fecha_filtro = datetime.strptime(filtro_dia, '%Y-%m-%d').date()
-            total_query = total_query.filter(Pedidos.fecha == fecha_filtro)
-
-        elif filtro_mes:
-            año, mes = map(int, filtro_mes.split('-'))
-            total_query = total_query.filter(
-                extract('year', Pedidos.fecha) == año,
-                extract('month', Pedidos.fecha) == mes
-            )
-
-        else:
-            total_query = total_query.filter(Pedidos.fecha == hoy)
-
-    except:
+    elif filtro_mes:
+        año, mes = map(int, filtro_mes.split('-'))
+        total_query = total_query.filter(
+            extract('year', Pedidos.fecha) == año,
+            extract('month', Pedidos.fecha) == mes
+        )
+    else:
         total_query = total_query.filter(Pedidos.fecha == hoy)
 
     total_ventas_hoy = total_query.scalar() or 0
@@ -74,42 +66,41 @@ def index():
         hoy=hoy,
         cliente_temp=cliente_temp,
         filtro_dia=filtro_dia,
-        filtro_mes=filtro_mes
+        filtro_mes=filtro_mes,
+        cliente_form=cliente_form,
+        pizza_form=pizza_form
     )
 
 
 @pizzas.route('/agregar', methods=['POST'])
 def agregar():
 
-    nombre = request.form.get('nombreCompleto')
-    direccion = request.form.get('direccion')
-    telefono = request.form.get('telefono')
+    cliente_form = ClienteForm(request.form)
+    pizza_form = PizzaForm(request.form)
 
-    if nombre and direccion and telefono:
+    carrito = session.get('carrito', [])
 
-        session['cliente_temp'] = {
-            'nombre': nombre,
-            'direccion': direccion,
-            'telefono': telefono
-        }
+    if not cliente_form.validate():
+        flash("Datos del cliente incorrectos")
+        return redirect(url_for('pizzas.index'))
 
-        session.modified = True
+    if not pizza_form.validate():
+        flash("Datos de pizza incorrectos")
+        return redirect(url_for('pizzas.index'))
 
-    tamano = request.form.get('tamano')
+    nombre = cliente_form.nombreCompleto.data
+    direccion = cliente_form.direccion.data
+    telefono = cliente_form.telefono.data
+
+    session['cliente_temp'] = {
+        'nombre': nombre,
+        'direccion': direccion,
+        'telefono': telefono
+    }
+
+    tamano = pizza_form.tamano.data
     ingredientes = request.form.getlist('ingredientes')
-    cantidad = request.form.get('cantidad', type=int)
-
-    if not tamano:
-        flash('Selecciona un tamano de pizza', 'danger')
-        return redirect(url_for('pizzas.index'))
-
-    if not ingredientes:
-        flash('Selecciona al menos un ingrediente', 'danger')
-        return redirect(url_for('pizzas.index'))
-
-    if not cantidad or cantidad < 1:
-        flash('Cantidad invalida', 'danger')
-        return redirect(url_for('pizzas.index'))
+    cantidad = pizza_form.cantidad.data
 
     precios = {
         'Chica': 40,
@@ -118,11 +109,8 @@ def agregar():
     }
 
     precio_base = precios[tamano]
-
     precio_ingredientes = len(ingredientes) * 10
-
     precio_unitario = precio_base + precio_ingredientes
-
     subtotal = precio_unitario * cantidad
 
     pizza_item = {
@@ -133,14 +121,12 @@ def agregar():
         'subtotal': subtotal
     }
 
-    carrito = session.get('carrito', [])
-
     carrito.append(pizza_item)
 
     session['carrito'] = carrito
     session.modified = True
 
-    flash('Pizza agregada', 'success')
+    flash('Pizza agregada')
 
     return redirect(url_for('pizzas.index'))
 
@@ -151,13 +137,10 @@ def quitar(index):
     carrito = session.get('carrito', [])
 
     if 0 <= index < len(carrito):
-
         carrito.pop(index)
 
         session['carrito'] = carrito
         session.modified = True
-
-        flash('Pizza eliminada', 'info')
 
     return redirect(url_for('pizzas.index'))
 
@@ -165,54 +148,54 @@ def quitar(index):
 @pizzas.route('/terminar', methods=['POST'])
 def terminar():
 
-    nombre = request.form.get('nombreCompleto')
-    direccion = request.form.get('direccion')
-    telefono = request.form.get('telefono')
+    cliente_form = ClienteForm(request.form)
+
     carrito = session.get('carrito', [])
 
     if not carrito:
-        flash('No hay pizzas en el carrito', 'danger')
+        flash('No hay pizzas en el carrito')
         return redirect(url_for('pizzas.index'))
 
-    if not nombre or not direccion or not telefono:
-        flash('Completa todos los datos del cliente', 'danger')
-        return redirect(url_for('pizzas.index'))
+    nombre = cliente_form.nombreCompleto.data
+    direccion = cliente_form.direccion.data
+    telefono = cliente_form.telefono.data
 
-    cliente = Clientes.query.filter_by(telefono=telefono).first()
+    cliente = Clientes(
+        nombreCompleto=nombre,
+        direccion=direccion,
+        telefono=telefono
+    )
 
-    if cliente:
-        if cliente.nombreCompleto != nombre or cliente.direccion != direccion:
-            cliente = Clientes(
-                nombreCompleto=nombre,
-                direccion=direccion,
-                telefono=telefono
-            )
-            db.session.add(cliente)
-            db.session.commit()
-    else:
-        cliente = Clientes(
-            nombreCompleto=nombre,
-            direccion=direccion,
-            telefono=telefono
-        )
-        db.session.add(cliente)
-        db.session.commit()
+    db.session.add(cliente)
+    db.session.commit()
 
     total = sum(p['subtotal'] for p in carrito)
 
+    fecha_form = request.form.get('fecha')
+
+    if not fecha_form:
+        flash("Debes seleccionar una fecha")
+        return redirect(url_for('pizzas.index'))
+
+    fecha = datetime.strptime(fecha_form, "%Y-%m-%d").date()
+
     pedido = Pedidos(
         cliente_id=cliente.id,
+        fecha=fecha,
         total=total
     )
+
     db.session.add(pedido)
     db.session.commit()
 
     for pizza in carrito:
+
         nueva_pizza = Pizzas(
             tamanio=pizza['tamano'],
             ingredientes=pizza['ingredientes'],
             precio=pizza['precio_unitario']
         )
+
         db.session.add(nueva_pizza)
         db.session.flush()
 
@@ -222,6 +205,7 @@ def terminar():
             cantidad=pizza['cantidad'],
             subtotal=pizza['subtotal']
         )
+
         db.session.add(detalle)
 
     db.session.commit()
@@ -230,8 +214,7 @@ def terminar():
     session['cliente_temp'] = {}
     session.modified = True
 
-    flash(f'Pedido #{pedido.id} guardado para {nombre} - Total: ${total}', 'success')
-    return redirect(url_for('pizzas.index'))
+    return redirect(url_for('pizzas.detalle_pedido', pedido_id=pedido.id))
 
 
 @pizzas.route('/detalle_pedido/<int:pedido_id>')

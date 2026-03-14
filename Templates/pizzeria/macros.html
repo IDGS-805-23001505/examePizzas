@@ -1,0 +1,20 @@
+
+{% macro input_text(id, label, value='', placeholder='') %}
+<div>
+    <label class="block text-sm font-medium text-blue-700 mb-1">{{ label }}</label>
+    <input type="text" id="{{ id }}" name="{{ id }}" value="{{ value or '' }}"
+           placeholder="{{ placeholder }}" 
+           class="w-full border border-blue-200 rounded-lg p-2 focus:ring-2 focus:ring-blue-200 outline-none">
+</div>
+{% endmacro %}
+
+
+{% macro fila_pizza(pizza, index) %}
+<tr class="fila border-t border-blue-100 cursor-pointer hover:bg-blue-50" data-index="{{ index }}" onclick="seleccionarFila(this)">
+    <td class="p-2">{{ pizza.tamano }}</td>
+    <td class="p-2">{{ pizza.ingredientes }}</td>
+    <td class="p-2 text-center">{{ pizza.cantidad }}</td>
+    <td class="p-2 text-right">${{ pizza.precio_unitario }}</td>
+    <td class="p-2 text-right">${{ pizza.subtotal }}</td>
+</tr>
+{% endmacro %}

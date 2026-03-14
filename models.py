@@ -37,7 +37,7 @@ class Pedidos(db.Model):
     __tablename__ = 'pedidos'
     
     id = db.Column(db.Integer, primary_key=True)
-    fecha = db.Column(db.Date, default=datetime.date.today)
+    fecha = db.Column(db.Date)
     total = db.Column(db.Numeric(10,2))
     
     cliente_id = db.Column(
